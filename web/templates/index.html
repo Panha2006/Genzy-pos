@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Shop POS</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, Arial, sans-serif;
+    background: #f4f6f9;
+    color: #1f2430;
+    padding: 20px;
+  }
+  header {
+    background: #185FA5;
+    color: #fff;
+    padding: 18px 24px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+  }
+  header h1 { font-size: 22px; }
+  header p { opacity: .85; font-size: 13px; margin-top: 4px; }
+
+  .layout { display: flex; gap: 20px; flex-wrap: wrap; }
+  .panel {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .products { flex: 2; min-width: 320px; }
+  .cart { flex: 1; min-width: 260px; }
+  h2 { font-size: 16px; margin-bottom: 12px; color: #185FA5; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    border: 1px solid #e3e7ee;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .card:hover { border-color: #185FA5; transform: translateY(-2px); }
+  .card .thumb {
+    width: 100%; height: 110px; border-radius: 8px; object-fit: contain;
+    margin-bottom: 8px; background: #fff; padding: 4px;
+  }
+  .card .letter {
+    width: 100%; height: 110px; border-radius: 8px; margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 800; color: #fff;
+  }
+  .card .name { font-weight: 600; font-size: 14px; }
+  .card .price { color: #0F6E56; font-weight: 700; margin: 6px 0; }
+  .card .stock { font-size: 12px; color: #889; }
+  .card.out { opacity: .4; cursor: not-allowed; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 6px 4px; border-bottom: 1px solid #eee; }
+  .qty { width: 44px; text-align: center; }
+  .total-line { font-size: 18px; font-weight: 700; margin: 12px 0; }
+  label { font-size: 13px; display: block; margin: 8px 0 4px; }
+  input[type=number], input[type=text] {
+    width: 100%; padding: 8px; border: 1px solid #ccd2dc;
+    border-radius: 8px; font-size: 14px;
+  }
+  button {
+    background: #185FA5; color: #fff; border: none;
+    padding: 11px 16px; border-radius: 8px; font-size: 15px;
+    cursor: pointer; width: 100%; margin-top: 12px; font-weight: 600;
+  }
+  button:hover { background: #134c85; }
+  .msg { margin-top: 12px; padding: 10px; border-radius: 8px; font-size: 14px; }
+  .ok { background: #e6f6f0; color: #0F6E56; }
+  .err { background: #fdeaea; color: #b23a48; }
+  .remove { color: #b23a48; cursor: pointer; font-weight: 700; }
+
+  .report { margin-top: 20px; }
+  .report-stats { display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; }
+  .report-stats b { color: #185FA5; font-size: 18px; display: block; }
+  img.chart { max-width: 100%; border-radius: 10px; margin-top: 12px; border: 1px solid #e3e7ee; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛒 Mini Shop POS</h1>
+  <p>Click a product to add it to the cart, then checkout.</p>
+</header>
+
+<div class="layout">
+  <!-- PRODUCTS -->
+  <div class="panel products">
+    <h2>Products</h2>
+    <div class="grid" id="productGrid">Loading...</div>
+  </div>
+
+  <!-- CART -->
+  <div class="panel cart">
+    <h2>Cart</h2>
+    <table><tbody id="cartBody">
+      <tr><td colspan="3" style="color:#889">Cart is empty</td></tr>
+    </tbody></table>
+
+    <div class="total-line" id="totalLine">Total: $0.00</div>
+
+    <label>Discount (%)</label>
+    <input type="number" id="discount" value="0" min="0" max="100">
+
+    <label>Amount paid ($)</label>
+    <input type="number" id="paid" placeholder="e.g. 10">
+
+    <label>Cashier name</label>
+    <input type="text" id="cashier" value="web">
+
+    <button onclick="checkout()">Checkout</button>
+    <div id="msg"></div>
+
+    <!-- the receipt shows here after checkout -->
+    <pre id="receipt" style="display:none; background:#fff8e6; border:1px dashed #c8a23a;
+         border-radius:8px; padding:12px; margin-top:12px; font-size:13px;
+         white-space:pre-wrap; font-family:monospace;"></pre>
+  </div>
+</div>
+
+<!-- REPORT + CHART -->
+<div class="panel report">
+  <h2>📊 Sales Report</h2>
+  <div class="report-stats" id="reportStats">No data yet.</div>
+  <button onclick="loadReport()" style="width:auto; padding:8px 14px;">Refresh report & chart</button>
+  <button onclick="clearSales()" style="width:auto; padding:8px 14px; background:#b23a48; margin-left:8px;">Clear all sales</button>
+  <br>
+  <img class="chart" id="chartImg" alt="chart will appear after a sale" style="display:none">
+</div>
+
+<!-- ALL RECEIPTS (web + terminal, from the shared folder) -->
+<div class="panel report">
+  <h2>🧾 All Receipts <span id="receiptCount" style="color:#889; font-size:13px;"></span></h2>
+  <button onclick="loadReceipts()" style="width:auto; padding:8px 14px;">View all receipts</button>
+  <button onclick="clearReceipts()" style="width:auto; padding:8px 14px; background:#b23a48; margin-left:8px;">Clear all receipts</button>
+  <div id="receiptList" style="display:flex; gap:12px; flex-wrap:wrap; margin-top:14px;"></div>
+</div>
+
+<script>
+let products = [];
+let cart = {};   // { id: qty }
+
+// load products from the Flask API
+async function loadProducts() {
+  const res = await fetch("/api/products");
+  products = await res.json();
+  const grid = document.getElementById("productGrid");
+  grid.innerHTML = "";
+  products.forEach(p => {
+    const div = document.createElement("div");
+    div.className = "card" + (p.stock <= 0 ? " out" : "");
+
+    // picture: real image if the file exists, otherwise a colored letter
+    if (p.image) {
+      const img = document.createElement("img");
+      img.className = "thumb";
+      img.src = "/static/images/" + p.image;
+      // if the image file is missing, replace it with a colored letter
+      img.onerror = () => img.replaceWith(makeLetter(p.name));
+      div.appendChild(img);
+    } else {
+      div.appendChild(makeLetter(p.name));
+    }
+
+    // name / price / stock
+    const info = document.createElement("div");
+    info.innerHTML = `<div class="name">${p.name}</div>
+                      <div class="price">$${p.price.toFixed(2)}</div>
+                      <div class="stock">stock: ${p.stock}</div>`;
+    div.appendChild(info);
+
+    if (p.stock > 0) div.onclick = () => addToCart(p.id);
+    grid.appendChild(div);
+  });
+}
+
+// makes a colored box with the first letter (used when there is no picture)
+function makeLetter(name) {
+  const colors = ["#185FA5","#0F6E56","#9A5B0A","#B23A48","#6A3FA0","#A83468","#2E7D32"];
+  const letter = name.trim().charAt(0).toUpperCase();
+  const color = colors[letter.charCodeAt(0) % colors.length];
+  const div = document.createElement("div");
+  div.className = "letter";
+  div.style.background = color;
+  div.textContent = letter;
+  return div;
+}
+
+function addToCart(id) {
+  cart[id] = (cart[id] || 0) + 1;
+  renderCart();
+}
+
+function setQty(id, qty) {
+  qty = parseInt(qty);
+  if (qty > 0) cart[id] = qty; else delete cart[id];
+  renderCart();
+}
+
+function removeItem(id) { delete cart[id]; renderCart(); }
+
+function renderCart() {
+  const body = document.getElementById("cartBody");
+  body.innerHTML = "";
+  let total = 0;
+  const ids = Object.keys(cart);
+  if (ids.length === 0) {
+    body.innerHTML = '<tr><td colspan="3" style="color:#889">Cart is empty</td></tr>';
+  }
+  ids.forEach(id => {
+    const p = products.find(x => x.id == id);
+    const qty = cart[id];
+    total += p.price * qty;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${p.name}</td>
+      <td><input class="qty" type="number" value="${qty}" min="1"
+            onchange="setQty(${id}, this.value)"></td>
+      <td>$${(p.price*qty).toFixed(2)}
+          <span class="remove" onclick="removeItem(${id})">✕</span></td>`;
+    body.appendChild(tr);
+  });
+  document.getElementById("totalLine").textContent = "Total: $" + total.toFixed(2);
+}
+
+async function checkout() {
+  const msg = document.getElementById("msg");
+  const ids = Object.keys(cart);
+  if (ids.length === 0) { msg.className = "msg err"; msg.textContent = "Cart is empty."; return; }
+
+  const payload = {
+    cart: ids.map(id => ({ id: parseInt(id), qty: cart[id] })),
+    discount: parseFloat(document.getElementById("discount").value) || 0,
+    paid: parseFloat(document.getElementById("paid").value) || null,
+    cashier: document.getElementById("cashier").value || "web",
+  };
+
+  const res = await fetch("/api/sell", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+
+  if (data.ok) {
+    msg.className = "msg ok";
+    msg.innerHTML = `✅ Sale complete!`;
+
+    // build a receipt to show on screen
+    let lines = "";
+    data.items.forEach(it => {
+      lines += `${it.name} x${it.qty}  =  $${it.line_total.toFixed(2)}\n`;
+    });
+    const now = new Date().toLocaleString();
+    const receipt =
+`======= SHOP RECEIPT =======
+Date    : ${now}
+Cashier : ${data.cashier}
+----------------------------
+${lines}----------------------------
+Subtotal : $${data.subtotal.toFixed(2)}
+Discount : ${data.discount}%
+TOTAL    : $${data.total.toFixed(2)}
+PAID     : $${data.paid.toFixed(2)}
+CHANGE   : $${data.change.toFixed(2)}
+============================
+(also saved as a file in the receipts folder)`;
+
+    const box = document.getElementById("receipt");
+    box.textContent = receipt;
+    box.style.display = "block";
+
+    cart = {};
+    renderCart();
+    loadProducts();   // refresh stock
+    loadReport();     // refresh report + chart
+  } else {
+    msg.className = "msg err";
+    msg.textContent = "⚠️ " + data.error;
+    document.getElementById("receipt").style.display = "none";
+  }
+}
+
+async function loadReport() {
+  const res = await fetch("/api/report");
+  const data = await res.json();
+  const box = document.getElementById("reportStats");
+  if (!data.ok || data.count === 0) {
+    box.innerHTML = "No sales yet. Make a sale to see the report.";
+    return;
+  }
+  let bestHtml = data.best.map(b => `${b.name} (${b.qty})`).join(", ");
+  box.innerHTML = `<div><b>${data.count}</b> sales</div>
+                   <div><b>$${data.income.toFixed(2)}</b> total income</div>
+                   <div><b>$${data.avg.toFixed(2)}</b> average sale</div>
+                   <div style="flex-basis:100%">Best sellers: ${bestHtml}</div>`;
+  // refresh the chart image (add time so the browser does not cache it)
+  const img = document.getElementById("chartImg");
+  img.src = "/chart.png?t=" + Date.now();
+  img.style.display = "block";
+}
+
+async function clearSales() {
+  // ask first, so you don't clear by accident
+  if (!confirm("Clear ALL sales? This cannot be undone.")) return;
+
+  const res = await fetch("/api/clear_sales", { method: "POST" });
+  const data = await res.json();
+  if (data.ok) {
+    loadReport();   // refresh -> now shows 0 sales
+    alert("✅ All sales cleared.");
+  } else {
+    alert("⚠️ Could not clear: " + data.error);
+  }
+}
+
+async function loadReceipts() {
+  const res = await fetch("/api/receipts");
+  const data = await res.json();
+  const list = document.getElementById("receiptList");
+  document.getElementById("receiptCount").textContent =
+    data.count > 0 ? `(${data.count})` : "";
+  list.innerHTML = "";
+  if (!data.receipts || data.receipts.length === 0) {
+    list.innerHTML = '<span style="color:#889">No receipts yet.</span>';
+    return;
+  }
+  data.receipts.forEach(r => {
+    const pre = document.createElement("pre");
+    pre.textContent = r.text;
+    pre.style.cssText =
+      "background:#fff8e6; border:1px dashed #c8a23a; border-radius:8px;" +
+      "padding:10px; font-size:12px; white-space:pre-wrap; font-family:monospace;" +
+      "min-width:230px; flex:1;";
+    list.appendChild(pre);
+  });
+}
+
+async function clearReceipts() {
+  if (!confirm("Delete ALL receipts (web + terminal)? This cannot be undone.")) return;
+  const res = await fetch("/api/clear_receipts", { method: "POST" });
+  const data = await res.json();
+  if (data.ok) {
+    loadReceipts();
+    alert(`✅ Cleared ${data.deleted} receipt(s).`);
+  } else {
+    alert("⚠️ Could not clear: " + data.error);
+  }
+}
+
+// start
+loadProducts();
+loadReport();
+loadReceipts();
+</script>
+</body>
+</html>

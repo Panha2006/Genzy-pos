@@ -1,0 +1,9 @@
+id,name,price,stock,image
+1,Coca Cola,0.50,20,coca.png
+2,Bread,1.20,15,bread.png
+3,Milk,1.50,10,milk.png
+4,Eggs (6 pcs),1.80,12,eggs.png
+5,Rice 1kg,2.50,8,rice.png
+6,Instant Noodle,0.40,30,noodle.png
+7,Cooking Oil,3.20,6,oil.png
+8,Sugar 1kg,1.10,9,sugar.png
