@@ -43,8 +43,8 @@ def make_sale(products, cashier):
             print(f"⚠️  Not enough stock! Only {product['stock']} left.")
             continue
 
-        cart.append((pid, product["name"], product["price"], qty))   # TUPLE
-        print(f"  ➕ Added {qty} x {product['name']}")
+        cart.append((product["name"], product["price"], qty))   # TUPLE
+        print(f"  ➕ Added {qty} x {product['pid, name']}")
 
     if not cart:
         print("Cart is empty. Sale cancelled.\n")

@@ -1,11 +1,7 @@
 """
-auth.py  ->  LOGIN system (owner vs cashier)   [INTERMEDIATE FEATURE]
-
 ====== REQUIREMENT: file ======
 ====== REQUIREMENT: dictionary ======
 ====== REQUIREMENT: exception ======
-
-OWNER: Person G (or whoever does login)
 """
 
 import csv

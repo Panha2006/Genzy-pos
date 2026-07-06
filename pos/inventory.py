@@ -6,6 +6,7 @@ inventory.py  ->  manage products: view, add, EDIT, DELETE, search, restock
 OWNER: Person A
 NEW in intermediate: edit_product(), delete_product()
 """
+# inventory is like the products that can manage for everything in one stock
 
 
 def view_products(products):
@@ -18,11 +19,10 @@ def view_products(products):
     for pid, info in products.items():
         print(f"{pid:<4}{info['name']:<18}${info['price']:<7.2f}{info['stock']:<6}")
     print("--------------------\n")
-
+#< wide space 
 
 def find_product(products, pid):
-    return products.get(pid)
-
+    return products.get(pid) 
 
 def search_products(products, keyword):
     """Return a LIST of products whose name contains the keyword."""
@@ -32,6 +32,7 @@ def search_products(products, keyword):
         if keyword in info["name"].lower():
             results.append((pid, info))
     return results
+
 
 
 def add_product(products):
@@ -68,7 +69,7 @@ def edit_product(products):
     new_price = input(f"New price [{product['price']}]: ").strip()
 
     if new_name:
-        product["name"] = new_name
+        product["name"] = new_name 
     if new_price:
         try:
             product["price"] = float(new_price)
@@ -132,3 +133,4 @@ def reduce_stock(products, pid, quantity):
         return False
     product["stock"] -= quantity
     return True
+

@@ -21,8 +21,9 @@ def load_products():
     try:
         with open(PRODUCTS_FILE, "r") as f:     # ====== file ======
             reader = csv.DictReader(f)
+    #    is for dictreader  #row = {"id": "1", "name": "Coca Cola", "price": "0.5", "stock": "15", "image": "coca.png"}
             for row in reader:
-                pid = int(row["id"])
+                pid = int(row["id"]) 
                 products[pid] = {
                     "name": row["name"],
                     "price": float(row["price"]),
@@ -34,6 +35,7 @@ def load_products():
     return products
 
 
+#save product to csv
 def save_products(products):
     """Write the products dictionary back to products.csv."""
     with open(PRODUCTS_FILE, "w", newline="") as f:
@@ -44,13 +46,14 @@ def save_products(products):
                              info.get("image", "")])
 
 
+#save to sale.csv record sale like the tranction
 def append_sale(cashier, product_id, product_name, quantity, total):
     """Add ONE sale line to sales.csv (now records the cashier)."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     with open(SALES_FILE, "a", newline="") as f:   # "a" = append
         writer = csv.writer(f)
         writer.writerow([now, cashier, product_id, product_name, quantity, total])
-
+#append sale("cashier", 1, "Coca Cola", 2, 1.0)
 
 def save_receipt(cart, subtotal, discount, total, paid, change, cashier):
     """Save a text receipt (now shows discount + who sold it)."""
@@ -61,12 +64,12 @@ def save_receipt(cart, subtotal, discount, total, paid, change, cashier):
     filename = f"{RECEIPTS_FOLDER}/receipt_{now}.txt"
 
     with open(filename, "w") as f:
-        f.write("======= SHOP RECEIPT =======\n")
+        f.write("======= SHOP RECEIPT =======\n") #f.write write into the file not screen terminal
         f.write(f"Date    : {datetime.now().strftime('%Y-%m-%d %H:%M')}\n")
         f.write(f"Cashier : {cashier}\n")
         f.write("----------------------------\n")
         for pid, name, price, qty in cart:           # each line is a TUPLE
-            f.write(f"{name} x{qty}  =  ${price*qty:.2f}\n")
+            f.write(f"{name} x{qty}  =  ${price*qty:.2f}\n") 
         f.write("----------------------------\n")
         f.write(f"Subtotal : ${subtotal:.2f}\n")
         f.write(f"Discount : {discount:.0f}%\n")
